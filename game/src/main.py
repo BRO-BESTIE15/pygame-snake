@@ -1,12 +1,12 @@
 
 from __future__ import annotations
 
+import random as rd
+
 # imports
 from typing import Literal
 
 import pygame as pg
-import random as rd
-
 
 Direction = Literal['UP', 'DOWN', 'LEFT', 'RIGHT']
 Position = tuple[int, int]
@@ -41,6 +41,7 @@ pg.time.set_timer(MOVE_EVENT, MOVE_INTERVAL)
 
 screen = pg.display.set_mode(SCREEN_SIZE)
 import sprites as sp
+
 clock = pg.time.Clock()
 
 
@@ -57,13 +58,13 @@ for direction in ('UP', 'DOWN', 'LEFT', 'RIGHT')
 }
 
 
-class Snake():
+class Snake:
     """classic tile based snake with edge warping"""
     def __init__(self, x: int, y: int) -> None:
         """initialise class and create list[tuple] of snakes body as per initial length"""
         self.x = x
         self.y = y
-        self.init_len = 50
+        self.init_len = 4
         self.body: list[Position] = [(x-n, y) for n in range(self.init_len)]
         self.direction: Direction = 'RIGHT'
         self.next_direction: Direction = 'RIGHT'
@@ -96,9 +97,6 @@ class Snake():
         for i, coords in enumerate(self.body):
             x_px = BORDER_WIDTH + coords[0] * CELL_SIZE
             y_px = BORDER_WIDTH + coords[1] * CELL_SIZE
-            
-            c_x = x_px + CELL_SIZE // 2
-            c_y = y_px + CELL_SIZE // 2
             
             if i == 0:
                 screen.blit(head[self.direction], (x_px, y_px))
@@ -182,7 +180,7 @@ def draw_hud(player: Snake) -> None:
 
 
 
-class Food():
+class Food:
     """food class"""
     def __init__(self, player: Snake) -> None:
         """initialise the class and set initial food postion"""
@@ -198,11 +196,14 @@ class Food():
         for y in range(GRID_HEIGHT)
         if (x,y) not in player.body
         ]
-        self.position = rd.choice(available_cells)
+        self.position = rd.choice(available_cells) if available_cells else None
 
 
     def draw(self) -> None:
         """draw food"""
+
+        if self.position is None:
+            return
 
         x, y = self.position
 
@@ -242,9 +243,12 @@ def handle_events(player: Snake, food: Food) -> bool:
                 if player.direction != 'LEFT':
                     player.next_direction = 'LEFT'
 
-            elif event.key in (pg.K_d, pg.K_RIGHT) and player.direction != 'LEFT':
-                if player.direction != 'RIGHT':
-                    player.next_direction = 'RIGHT'
+            elif (
+                event.key in (pg.K_d, pg.K_RIGHT)
+                and player.direction != 'LEFT'
+                and player.direction != 'RIGHT'
+            ):
+                player.next_direction = 'RIGHT'
 
 
     return running
@@ -265,22 +269,25 @@ def draw_game(player: Snake, food: Food) -> None:
 
 
 
-def game() -> None:
+def game() -> bool:
     """runs one match"""
     running = True
     player = Snake(4,3)
     food = Food(player)
     while running:
         if not player.alive:
-            running = False
             break
 
 
         running = handle_events(player, food)
+        if not running:
+            return False
 
         draw_game(player, food)
 
         clock.tick(FPS)
+
+    return True
 
 
 def game_over() -> bool:
@@ -316,15 +323,14 @@ def game_over() -> bool:
             if event.type == pg.QUIT:
                 run = False
     
-            if event.type == pg.MOUSEBUTTONDOWN:
-                if event.button == 1:
+            if event.type == pg.MOUSEBUTTONDOWN and event.button == 1:
     
-                    if button1.collidepoint(event.pos):
-                        retry = True
-                        run = False
+                if button1.collidepoint(event.pos):
+                    retry = True
+                    run = False
     
-                    elif button2.collidepoint(event.pos):
-                        run = False
+                elif button2.collidepoint(event.pos):
+                    run = False
     
         # ---------------- DRAWING ----------------
         pg.draw.rect(screen, 'grey', button1, border_radius=15)
@@ -346,7 +352,8 @@ def main() -> None:
     running = True
 
     while running:
-        game()
+        if not game():
+            break
 
         if not pg.get_init():
             break

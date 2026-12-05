@@ -1,4 +1,5 @@
 from pathlib import Path
+
 import pygame as pg
 
 ASSETS = Path(__file__).resolve().parent.parent / 'assets' / 'Sprites'
