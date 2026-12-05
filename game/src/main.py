@@ -126,6 +126,7 @@ class Snake:
         else:
             food.spawn(self)
             self.score += 1
+            sp.play_sound('food')
             print(f"{self.score=}")
 
         for segment in self.body[1:]:
@@ -260,10 +261,12 @@ def draw_game(player, food):
 def game():
     """runs one match"""
     running = True
+    sp.play_sound('start')
     player = Snake(4,3)
     food = Food(player)
     while running:
         if not player.alive:
+            sp.play_sound('death')
             break
 
 
@@ -314,10 +317,12 @@ def game_over():
             if event.type == pg.MOUSEBUTTONDOWN and event.button == 1:
     
                 if button1.collidepoint(event.pos):
+                    sp.play_sound('click')
                     retry = True
                     run = False
     
                 elif button2.collidepoint(event.pos):
+                    sp.play_sound('click')
                     run = False
     
         # ---------------- DRAWING ----------------
